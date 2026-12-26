@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extractCards, parseCard, parseRelativeAge, linkedin, searchWindowSeconds } from "./sources/linkedin.ts";
+import { extractCards, isEmptyFragment, parseCard, parseRelativeAge, linkedin, searchWindowSeconds } from "./sources/linkedin.ts";
 
 function fixtureHtml(): string {
   return `
@@ -23,6 +23,12 @@ function fixtureHtml(): string {
 </li>
 </ul>`;
 }
+
+test("a search without results is empty, a login page is not", () => {
+  assert.equal(isEmptyFragment("<!DOCTYPE html>\n\n<!---->        "), true);
+  assert.equal(isEmptyFragment(""), true);
+  assert.equal(isEmptyFragment('<!DOCTYPE html>\n<!----><html><head><title>Sign Up | LinkedIn</title></head></html>'), false);
+});
 
 test("extractCards finds both li job cards", () => {
   const cards = extractCards(fixtureHtml());

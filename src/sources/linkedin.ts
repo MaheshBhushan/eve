@@ -190,6 +190,11 @@ function remoteOnly(location: string): boolean {
   return /^worldwide$/i.test(location.trim());
 }
 
+/** "No results" is only a doctype and an empty comment. Anything else without a card is a login page. */
+export function isEmptyFragment(html: string): boolean {
+  return html.replace(/<!--[\s\S]*?-->|<!doctype[^>]*>/gi, "").trim() === "";
+}
+
 function recentWindowSeconds(): number {
   recentPostingSql(); // Validate before constructing the upstream age filter.
   return Math.round(Number(process.env.RADAR_RECENT_HOURS ?? 168) * 3600);
@@ -257,10 +262,10 @@ export const linkedin: Adapter & { readonly complete: false } = {
       const cards = extractCards(html);
 
       if (cards.length === 0) {
-        // Empty fragment on the first page is a legitimate "no results in the
-        // window". Empty on the first page with a non-empty body that isn't a
-        // fragment (login/authwall) means we were blocked -- throw.
-        if (page === 0 && html.trim().length > 0 && !/<li/i.test(html)) {
+        // An empty fragment is a legitimate "no results in the window". Any
+        // other first page without a card (login/authwall) means we were
+        // blocked -- throw.
+        if (page === 0 && !isEmptyFragment(html) && !/<li/i.test(html)) {
           throw new Error(
             "linkedin guest search returned no job cards and no empty fragment " +
               "-- likely an authwall or login page",
