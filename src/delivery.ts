@@ -24,6 +24,11 @@ const DEDUPED = `${DISCOVERY}, 'deadline'`;
 // Openings, reposts and fresh alerts are one announcement; the others stand alone.
 const dedupClass = (col: string) => `CASE WHEN ${col} IN ('high_fit', 'deadline') THEN ${col} ELSE 'opening' END`;
 
+function deleteEvents(db: DatabaseSync, rows: Record<string, unknown>[]): void {
+  if (rows.length === 0) return;
+  db.prepare("DELETE FROM events WHERE id IN (SELECT value FROM json_each(?))").run(JSON.stringify(rows.map((r) => r.id)));
+}
+
 /**
  * Drain the pending queue into the channel.
  *
@@ -36,36 +41,37 @@ export async function drain(
   channel: TextChannel,
   cfg: Config,
 ): Promise<number> {
+  // Find first, delete second: a DELETE takes the write lock even when it matches nothing, and
+  // keeps it for the whole search, which takes seconds when the file is not in the disk cache.
   // Expired discovery events must not flood Discord after an offline period.
-  db.prepare(`DELETE FROM events WHERE delivered_at IS NULL
+  deleteEvents(db, db.prepare(`SELECT id FROM events WHERE delivered_at IS NULL
     AND type IN (${DISCOVERY})
-    AND posting_id IN (SELECT id FROM postings WHERE NOT (${recentPostingSql()}))`).run();
+    AND posting_id IN (SELECT id FROM postings WHERE NOT (${recentPostingSql()}))`).all());
   // One job listed on several boards shares a key; alert only the first copy.
-  db.prepare(`DELETE FROM events WHERE id IN (
-    SELECT e.id FROM events e JOIN postings p ON p.id = e.posting_id
+  deleteEvents(db, db.prepare(`SELECT e.id FROM events e JOIN postings p ON p.id = e.posting_id
      WHERE e.delivered_at IS NULL AND e.type IN (${DEDUPED})
        AND EXISTS (SELECT 1 FROM events o JOIN postings q ON q.id = o.posting_id
                     WHERE q.key = p.key AND o.type IN (${DEDUPED}) AND o.id != e.id
                       AND (q.id != p.id OR o.type = e.type)
                       AND ${dedupClass("o.type")} = ${dedupClass("e.type")}
-                      AND (o.delivered_at IS NOT NULL OR o.id < e.id)))`).run();
+                      AND (o.delivered_at IS NOT NULL OR o.id < e.id))`).all());
   let events = pendingEvents(db, 200, cfg.matchesOnly);
   if (cfg.matchesOnly) {
     const filters = loadFilters(cfg.filtersPath);
     const currentSources = new Map(listSources(db).map(source => [source.id, source]));
     const context = await jevContext(cfg);
     if (!context) return 0; // A broken profile must not leak unfiltered alerts.
-    const suppressed: number[] = [];
+    const suppressed: { id: number }[] = [];
     events = events.filter(event => {
       const posting = getPosting(db, event.posting_id);
       // Match discovery has one notification path. User-claimed lifecycle alerts survive.
       const source = currentSources.get(event.source_id);
       const personal = posting?.claimed_by && ["vanished_while_claimed", "deadline", "stale"].includes(event.type);
       const send = personal || (event.type === "high_fit" && posting && source && allowedByFilters(posting, source, filters) && isMatch(posting, cfg, context.version));
-      if (!send) suppressed.push(event.id);
+      if (!send) suppressed.push(event);
       return Boolean(send);
     });
-    if (suppressed.length) db.prepare(`DELETE FROM events WHERE id IN (${suppressed.map(() => "?").join(",")})`).run(...suppressed);
+    deleteEvents(db, suppressed);
   }
   if (events.length === 0) return 0;
 
