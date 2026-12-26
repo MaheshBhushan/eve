@@ -44,11 +44,6 @@
       "note": "Bosch + Bosch Rexroth; ~4.7k open reqs, the largest board here"
     },
     {
-      "ref": "smartrecruiters:CHECK24",
-      "group": "scaleup",
-      "note": "comparison marketplace, large eng org - highest company-board yield"
-    },
-    {
       "ref": "smartrecruiters:Continental",
       "group": "corporate",
       "note": "automotive software incl. Regensburg"
@@ -142,29 +137,9 @@
       "note": "appliedAI Initiative, TUM ecosystem"
     },
     {
-      "ref": "personio:retorio",
-      "group": "ai-startup",
-      "note": "behavioural AI"
-    },
-    {
       "ref": "personio:temedica",
       "group": "healthtech",
       "note": "Munich real-world health data"
-    },
-    {
-      "ref": "personio:konux",
-      "group": "deeptech",
-      "note": "rail predictive maintenance - board live, currently empty"
-    },
-    {
-      "ref": "personio:navvis",
-      "group": "deeptech",
-      "note": "indoor 3D mapping - board live, currently empty"
-    },
-    {
-      "ref": "personio:quantum-systems",
-      "group": "deeptech",
-      "note": "autonomous UAVs - board live, currently empty"
     },
     {
       "ref": "personio:franka-robotics",
