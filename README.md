@@ -436,7 +436,7 @@ Seeding applies the same filter the poller does, and records the same hash. That
 | `DISCORD_ALLOWED_USER_IDS` | — | Required. Comma-separated Discord user ids allowed to run slash commands; unset refuses every command |
 | `DISCORD_GUILD_ID` | unset | Optional. Only accept commands from this server |
 | `DISCORD_COMMAND_CHANNEL_IDS` | unset | Optional. Only accept commands in these channels |
-| `RADAR_DB` | `eve.db` | Use an absolute path; both processes open it |
+| `RADAR_DB` | `eve.db` | Use an absolute path on an SSD; all processes open it, and on a hard disk one poll can hold the write lock longer than the bot waits |
 | `RADAR_PROFILE` | — | Path to job-pipeline's `profile.json`. Unset disables fit scoring and `high_fit` |
 | `RADAR_FIT_MODEL` | `sonnet` | Model run through the `claude` CLI |
 | `RADAR_FIT_THRESHOLD` | `75` | Score at or above this pings you |
